@@ -2,9 +2,8 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:fillViewport="true"
     tools:context=".ui.quiz.QuizFragment">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -37,6 +36,7 @@
 
         <RadioGroup
             android:id="@+id/radiogroup_options"
+            android:saveEnabled="false"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
@@ -62,12 +62,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 tools:text="Opção de resposta 3"/>
-            <RadioButton
-                android:id="@+id/radio_option4"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                tools:text="Opção de resposta 4"/>
-
         </RadioGroup>
 
         <TextView
@@ -88,7 +82,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Confirmar Resposta"
+            android:text="@string/questionario_confirmar"
             app:layout_constraintTop_toBottomOf="@id/text_feedback"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"/>

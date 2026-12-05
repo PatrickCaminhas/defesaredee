@@ -15,7 +15,7 @@ object ContentRepository {
 
     // Listas para guardar os dados em memória depois de lidos.
     private var conteudos: List<Conteudo> = emptyList()
-    private var quizzes: List<Quiz> = emptyList()
+    private var quizzes: Map<String, List<Quiz>> = emptyMap()
 
     /**
      * Carrega os dados dos arquivos JSON. Só executa uma vez.
@@ -41,16 +41,21 @@ object ContentRepository {
             Log.e("ContentRepository_Debug", "ERRO FATAL: Falha ao processar o 'conteudo.json'. Verifique a sintaxe.", e)
         }
 
-        // Carrega as perguntas do quiz (quiz.json)
+        // Carrega as avaliações dos cursos e o questionário original de Engenharia Social.
         try {
-            val jsonQuiz = context.assets.open("quiz.json").bufferedReader().use { it.readText() }
+            val jsonCursos = context.assets.open("avaliacoes_cursos.json")
+                .bufferedReader().use { it.readText() }
+            val tipoCursos = object : TypeToken<Map<String, List<Quiz>>>() {}.type
+            val avaliacoes: Map<String, List<Quiz>> = gson.fromJson(jsonCursos, tipoCursos)
+            val jsonSocial = context.assets.open("questionario_engenharia_social.json")
+                .bufferedReader().use { it.readText() }
             val tipoListaQuiz = object : TypeToken<List<Quiz>>() {}.type
-            quizzes = gson.fromJson(jsonQuiz, tipoListaQuiz)
-            Log.d("ContentRepository_Debug", "Arquivo 'quiz.json' carregado com sucesso. Total de perguntas: ${quizzes.size}")
+            val social: List<Quiz> = gson.fromJson(jsonSocial, tipoListaQuiz)
+            quizzes = avaliacoes + ("engenharia_social" to social)
         } catch (ioException: IOException) {
-            Log.e("ContentRepository_Debug", "ERRO FATAL: Não foi possível encontrar ou abrir 'quiz.json' na pasta assets!", ioException)
+            Log.e("ContentRepository_Debug", "Não foi possível abrir as avaliações dos cursos.", ioException)
         } catch (e: Exception) {
-            Log.e("ContentRepository_Debug", "ERRO FATAL: Falha ao processar o 'quiz.json'. Verifique a sintaxe.", e)
+            Log.e("ContentRepository_Debug", "Falha ao processar as avaliações dos cursos.", e)
         }
     }
 
@@ -61,13 +66,5 @@ object ContentRepository {
         return conteudos.find { it.chave == chave }
     }
 
-    /**
-     * Retorna a lista completa de perguntas do quiz, de forma embaralhada.
-     */
-    fun getQuizCompleto(): List<Quiz> {
-        if (quizzes.isEmpty()) {
-            Log.w("ContentRepository_Debug", "AVISO: A lista de quizzes está vazia! O quiz não funcionará.")
-        }
-        return quizzes.shuffled()
-    }
+    fun getAvaliacao(chave: String): List<Quiz> = quizzes[chave].orEmpty()
 }

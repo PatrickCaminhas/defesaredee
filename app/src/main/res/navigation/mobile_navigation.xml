@@ -6,7 +6,7 @@
     app:startDestination="@+id/nav_inicio"> <fragment
     android:id="@+id/nav_inicio"
     android:name="com.example.defsadigital.ui.home.ContentFragment"
-    android:label="Início"
+    android:label="@string/menu_home"
     tools:layout="@layout/fragment_content" />
 
     <fragment
@@ -24,12 +24,6 @@
         android:name="com.example.defsadigital.ui.home.ContentFragment"
         android:label="Classificação da Informação"
         tools:layout="@layout/fragment_content" />
-    <fragment
-        android:id="@+id/nav_dados_corp"
-        android:name="com.example.defsadigital.ui.home.ContentFragment"
-        android:label="Classificação da Informação"
-        tools:layout="@layout/fragment_content" />
-
     <fragment
         android:id="@+id/nav_triade_seguranca"
         android:name="com.example.defsadigital.ui.home.ContentFragment"
@@ -92,9 +86,15 @@
         tools:layout="@layout/fragment_content" />
 
     <fragment
-        android:id="@+id/nav_quiz"
-        android:name="com.example.defsadigital.ui.quiz.QuizFragment"
-        android:label="Quiz de Conhecimento"
-        tools:layout="@layout/fragment_quiz" />
+        android:id="@+id/nav_social"
+        android:name="com.example.defsadigital.ui.home.ContentFragment"
+        android:label="@string/engenharia_social"
+        tools:layout="@layout/fragment_content" />
+
+    <fragment
+        android:id="@+id/nav_relatos"
+        android:name="com.example.defsadigital.ui.relatos.RelatosFragment"
+        android:label="@string/relatos"
+        tools:layout="@layout/fragment_relatos" />
 
 </navigation>

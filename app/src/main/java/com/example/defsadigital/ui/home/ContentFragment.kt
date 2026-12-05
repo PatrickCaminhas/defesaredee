@@ -2,16 +2,24 @@ package com.example.defsadigital.ui.home
 
 import android.os.Bundle
 import android.text.Html
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.example.defsadigital.ContentRepository
+import com.example.defsadigital.Cursos
 import com.example.defsadigital.R
 import com.example.defsadigital.databinding.FragmentContentBinding
+import com.example.defsadigital.ui.quiz.QuizFragment
+import com.example.defsadigital.ui.relatos.RelatosFragment
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 
 class ContentFragment : Fragment() {
 
@@ -30,36 +38,24 @@ class ContentFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // MUDANÇA IMPORTANTE: Garantimos que os dados estão carregados AQUI.
-        // O requireContext() fornece o contexto necessário que antes estava na MainActivity.
-        // Nosso repositório é inteligente e só vai ler os arquivos na primeira vez.
         ContentRepository.carregarDados(requireContext())
 
-        // Descobre qual o ID do destino atual (o item que foi clicado no menu)
         val destinationId = findNavController().currentDestination?.id
-
-        // Converte o ID do item de menu para a "chave" de texto que usamos no JSON
-        val contentKey = when (destinationId) {
-            R.id.nav_inicio -> "inicio_corp"
-            R.id.nav_pua -> "pua"
-            R.id.nav_lgpd_corp -> "lgpd_corp"
-            R.id.nav_dados_corp -> "dados_corp"
-            R.id.nav_triade_seguranca -> "triade_seguranca"
-            R.id.nav_lei_12737 -> "lei_12737"
-            R.id.nav_iso_27000 -> "iso_27000"
-            R.id.nav_ameacas_corp -> "ameacas_corp"
-            R.id.nav_malware_corp -> "malware_corp"
-            R.id.nav_email_corp -> "email_corp"
-            R.id.nav_senhas_corp -> "senhas_corp"
-            R.id.nav_redes_corp -> "redes_corp"
-            R.id.nav_byod_corp -> "byod_corp"
-            R.id.nav_seguranca_fisica -> "seguranca_fisica"
-            R.id.nav_backup_corp -> "backup_corp"
-            R.id.nav_incidentes -> "incidentes"
-            R.id.nav_quiz -> "inicio_corp" // Se clicar no quiz por engano, mostra o início
-            else -> "inicio_corp" // Padrão para a tela de início
+        val courseKey = Cursos.destinos[destinationId]
+        val contentKey = courseKey ?: "inicio_corp"
+        childFragmentManager.setFragmentResultListener(QuizFragment.RESULTADO, viewLifecycleOwner) { _, result ->
+            renderActions()
+            val message = if (result.getBoolean(QuizFragment.APROVADO)) {
+                R.string.questionario_aprovado
+            } else {
+                R.string.questionario_reprovado
+            }
+            Snackbar.make(
+                binding.root,
+                getString(message, result.getInt(QuizFragment.ACERTOS), QuizFragment.TOTAL_QUESTIONS),
+                Snackbar.LENGTH_LONG
+            ).show()
         }
-
         // Busca o conteúdo correspondente no nosso repositório
         val conteudo = ContentRepository.getConteudoPorChave(contentKey)
 
@@ -71,6 +67,14 @@ class ContentFragment : Fragment() {
             val textoFormatado = Html.fromHtml(it.texto, Html.FROM_HTML_MODE_LEGACY)
             binding.textBody.text = textoFormatado
 
+            if (destinationId == R.id.nav_inicio) {
+                showCampaigns()
+                it.texto_apos_banners?.let { guide ->
+                    binding.portalGuide.text = Html.fromHtml(guide, Html.FROM_HTML_MODE_LEGACY)
+                    binding.portalGuide.isVisible = true
+                }
+            }
+
             // Lógica para carregar a imagem
             val imageName = it.chave_imagem
             val imageId = resources.getIdentifier(imageName, "drawable", requireContext().packageName)
@@ -80,6 +84,80 @@ class ContentFragment : Fragment() {
                 .placeholder(R.drawable.side_nav_bar)
                 .error(R.drawable.side_nav_bar)
                 .into(binding.imageHeader)
+        }
+    }
+
+    private fun showCampaigns() {
+        val banners = binding.campaignBanners
+        val tag = "campanha"
+        banners.isVisible = true
+        Campanha.entries.forEach { campanha ->
+            val banner = layoutInflater.inflate(R.layout.item_campanha_banner, banners, false) as ImageView
+            banner.setImageResource(campanha.imagem)
+            banner.contentDescription = getString(R.string.campanha_abrir, getString(campanha.titulo))
+            banner.setOnClickListener {
+                if (childFragmentManager.findFragmentByTag(tag) == null) {
+                    CampanhaDialog.abrir(campanha).showNow(childFragmentManager, tag)
+                }
+            }
+            banners.addView(banner)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderActions()
+    }
+
+    private fun renderActions() {
+        val courseKey = Cursos.destinos[findNavController().currentDestination?.id]
+        binding.contentActions.removeAllViews()
+        if (courseKey == null) {
+            val total = Cursos.destinos.size
+            val completed = Cursos.destinos.values.count { Cursos.concluido(requireContext(), it) }
+            val heading = TextView(requireContext()).apply {
+                text = getString(R.string.catalogo_cursos) + "\n" +
+                    getString(R.string.progresso_cursos, completed, total)
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_MaterialComponents_Subtitle1)
+            }
+            binding.contentActions.addView(heading)
+            Cursos.destinos.forEach { (destination, key) ->
+                val course = ContentRepository.getConteudoPorChave(key) ?: return@forEach
+                val title = if (Cursos.concluido(requireContext(), key)) {
+                    getString(R.string.curso_concluido, course.titulo)
+                } else {
+                    course.titulo
+                }
+                addAction(title) { findNavController().navigate(destination) }
+            }
+            return
+        }
+
+        if (Cursos.concluido(requireContext(), courseKey)) {
+            addAction(getString(R.string.leitura_concluida)).isEnabled = false
+        } else {
+            val tag = "avaliacao_curso"
+            addAction(getString(R.string.marcar_concluido)) {
+                if (childFragmentManager.findFragmentByTag(tag) == null) {
+                    QuizFragment.abrir(courseKey).showNow(childFragmentManager, tag)
+                }
+            }
+        }
+
+        addAction(getString(R.string.relatos)) {
+            findNavController().navigate(
+                R.id.nav_relatos,
+                bundleOf(RelatosFragment.ARG_CURSO to courseKey)
+            )
+        }
+    }
+
+    private fun addAction(title: String, action: (() -> Unit)? = null): MaterialButton {
+        return MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = title
+            isAllCaps = false
+            if (action != null) setOnClickListener { action() }
+            binding.contentActions.addView(this)
         }
     }
 
