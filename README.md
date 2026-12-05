@@ -77,6 +77,9 @@ app/
 
 **[Thiago Cardoso Caetano, Alisson Siqueira Silva]**
 
+## 👨‍💻 Contribuição
+**[Patrick Caminhas]**
+
 ## 📝 Licença
 
 Este projeto está sob a licença MIT. Veja o arquivo `LICENSE.md` para mais detalhes.
